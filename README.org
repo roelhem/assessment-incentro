@@ -7,6 +7,10 @@ It combines:
 - the [[https://api.reccobeats.com/][ReccoBeats API]] for audio features and recommendations (As a substitute for the discontinued Spotify recommendation API).
 - an HTTP MCP server built with Express
 
+
+An example conversation is available in [[./examples/conversation.org]] (used gemma4:11b as the backing model).
+A tested example system prompt is available in [[./examples/SYSTEM.md]].
+
 * Features
 
 This MCP server currently exposes two tools:
@@ -123,14 +127,6 @@ I only tested this MCP server in Emacs using [[https://gptel.org][gptel]] and [[
 (add-to-list 'mcp-hub-servers '("rh-spotify" . (:url "http://localhost:3000/mcp")))
 (mcp-hub-start-all-server)
 #+end_src
-
-* Example system prompt
-
-A tested example system prompt is available in:
-- [[./examples/SYSTEM.md]]
-
-An example conversation is available in:
-- [[./examples/conversation.org]]
 
 * Available tools
 

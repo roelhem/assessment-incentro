@@ -1,0 +1,231 @@
+#+title: AI-powered search engine for Spotify (Assessment for Incentro)
+
+This repository contains a small [[https://modelcontextprotocol.io/][Model Context Protocol]] (MCP) server that helps an AI assistant search Spotify tracks and generate song recommendations interactively.
+
+It combines:
+- the [[https://developer.spotify.com/documentation/web-api][Spotify Web API]] for track search
+- the [[https://api.reccobeats.com/][ReccoBeats API]] for audio features and recommendations (As a substitute for the discontinued Spotify recommendation API).
+- an HTTP MCP server built with Express
+
+* Features
+
+This MCP server currently exposes two tools:
+
+1. =spotify_search_tracks=
+   Search Spotify for tracks. Results include track metadata and audio feature attributes.
+2. =track_reccomendation=
+   Generate recommendations based on one or more seed tracks, with optional filters such as =key=, =valence=, =energy=, and more.
+
+* Quickstart
+
+To run this application, you need [[https://developer.spotify.com/documentation/web-api][Spotify Web API credentials]]:
+- Client ID
+- Client Secret
+
+The server listens on port =3000= by default and exposes the MCP endpoint at:
+- =http://localhost:3000/mcp=
+
+** Running the Docker container
+
+The quickest way to run this MCP server is to use Docker. You do not need to clone this repository for this method.
+
+First, log in to the GitHub Container Registry:
+
+#+begin_src bash
+docker login ghcr.io
+#+end_src
+
+Then start the MCP server:
+
+#+begin_src bash
+docker run \
+  -e SPOTIFY_CLIENT_ID=<your-client-id> \
+  -e SPOTIFY_CLIENT_SECRET=<your-client-secret> \
+  -p 3000:3000 \
+  ghcr.io/roelhem/assessment-incentro:latest
+#+end_src
+
+After that, the MCP endpoint should be available at =http://localhost:3000/mcp=.
+
+** Running locally
+
+If you want to run the project locally, clone the repository and install the dependencies.
+
+*** Requirements
+
+- [[https://nodejs.org/][Node.js]]
+- [[https://pnpm.io/][pnpm]]
+- optionally [[https://just.systems/][just]] for using the included =Justfile=
+
+*** Install dependencies
+
+#+begin_src bash
+pnpm install
+#+end_src
+
+Or, if you use =just=:
+
+#+begin_src bash
+just install
+#+end_src
+
+*** Configure environment variables
+
+Set the following environment variables before starting the server:
+
+#+begin_src bash
+export SPOTIFY_CLIENT_ID=<your-client-id>
+export SPOTIFY_CLIENT_SECRET=<your-client-secret>
+#+end_src
+
+Optional environment variables:
+- =HTTP_PORT= — HTTP server port, defaults to =3000=
+- =LOG_LEVEL= — pino log level, defaults to =info=
+
+You can also place these in a local =.env= file if you are using just.
+
+*** Start the server
+
+Using npm/pnpm:
+
+#+begin_src bash
+pnpm run build
+pnpm start
+#+end_src
+
+Or using =just=:
+
+#+begin_src bash
+just run
+#+end_src
+
+For development with rebuild-on-change:
+
+#+begin_src bash
+just watch
+#+end_src
+
+* MCP endpoint
+
+The MCP server is exposed via:
+- =http://localhost:3000/mcp=
+
+This project uses the streamable HTTP transport from the MCP SDK.
+
+* Installing the MCP server in a client
+
+The server should work in any MCP-compatible AI client that supports HTTP transport.
+
+I only tested this MCP server in Emacs using [[https://gptel.org][gptel]] and [[https://github.com/lizqwerscott/mcp.el][mcp.el]]. If you have those packages installed, you can add the server like this:
+
+#+begin_src elisp
+(require 'mcp-hub)
+(add-to-list 'mcp-hub-servers '("rh-spotify" . (:url "http://localhost:3000/mcp")))
+(mcp-hub-start-all-server)
+#+end_src
+
+* Example system prompt
+
+A tested example system prompt is available in:
+- [[./examples/SYSTEM.md]]
+
+An example conversation is available in:
+- [[./examples/conversation.org]]
+
+* Available tools
+
+** =spotify_search_tracks=
+
+Searches Spotify tracks by query.
+
+Input fields:
+- =q=: the search query
+- =limit=: number of results to return, between 1 and 10
+
+The query supports Spotify search filters such as:
+- =album:=
+- =artist:=
+- =track:=
+- =year:=
+- =upc:=
+- =isrc:=
+- =genre:=
+
+Example:
+
+#+begin_example
+track:Driving Home artist:Steven Wilson
+#+end_example
+
+The result includes:
+- Spotify track id
+- track name
+- artist names
+- Spotify href
+- audio features such as acousticness, danceability, energy, instrumentalness, key, liveness, loudness, popularity, speechiness, tempo, and valence
+
+** =track_reccomendation=
+
+Returns recommended tracks based on one or more seed track ids.
+
+Input fields:
+- =seeds=: list of 1 to 5 track ids
+- =negativeSeeds=: optional list of up to 5 track ids to avoid
+- =limit=: optional result size
+- optional audio feature filters:
+  - =acousticness=
+  - =danceability=
+  - =energy=
+  - =instrumentalness=
+  - =key=
+  - =liveness=
+  - =loudness=
+  - =popularity=
+  - =speechiness=
+  - =tempo=
+  - =valence=
+
+A typical workflow is:
+1. Use =spotify_search_tracks= to find a track and get its id.
+2. Use =track_reccomendation= with that id in =seeds=.
+3. Optionally refine the recommendations using audio features or =negativeSeeds=.
+
+* Development
+
+** Useful commands
+
+From the included =Justfile=:
+
+- =just install= — install dependencies
+- =just build= — build the application
+- =just stub= — create build stubs
+- =just run= — run the application
+- =just watch= — run and restart on file changes
+- =just test= — run unit tests
+- =just up= — start local Docker services
+- =just down= — stop local Docker services
+- =just build-container= — build the Docker image
+- =just push-container= — push the Docker image
+
+** Tests
+
+Run the test suite with:
+
+#+begin_src bash
+pnpm test
+#+end_src
+
+or:
+
+#+begin_src bash
+just test
+#+end_src
+
+* Notes
+
+- Spotify credentials are required because track search uses the Spotify Web API client credentials flow.
+- Recommendation and audio-feature enrichment are powered by [[https://reccobeats.com][ReccoBeats]]. I first tried to use the Spotify recommendation
+  api, but it is discontinued for newly registered client apps. The ReccoBeats API was the best substitute that could
+  be implemented in reasonable time.
+- The current server name exposed through MCP is =rh-spotify=.
+- The project has primarily been tested with Emacs MCP tooling.
